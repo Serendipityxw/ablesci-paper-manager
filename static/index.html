@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AbleSci 论文求助与 PDF 管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --ink:#17231e;--muted:#66736c;--line:#dce6df;--wash:#f2f6f3;
+      --green:#176b50;--green-dark:#10513d;--mint:#e4f2e9;
+      --amber:#8a5a09;--amber-bg:#fff3d6;--red:#9b3a34;--red-bg:#fff0ed;
+      font-family:"Segoe UI","Microsoft YaHei UI",system-ui,sans-serif
+    }
+    *{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink)}
+    button,input{font:inherit}button,a{cursor:pointer}
+    .shell{width:min(1240px,calc(100% - 34px));margin:0 auto;padding:28px 0 50px}
+    .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px}
+    .eyebrow{color:var(--green);font-size:11px;font-weight:850;letter-spacing:.16em}
+    h1{margin:7px 0;font-size:clamp(27px,4vw,39px);letter-spacing:-.035em}
+    .subtitle{max-width:750px;margin:0;color:var(--muted);line-height:1.6}
+    .actions,.inline-actions,.row-actions,.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+    .button{display:inline-flex;min-height:37px;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:8px 12px;font-size:12px;font-weight:700;text-decoration:none}
+    .button:hover{border-color:#9bb8a7;background:#fbfdfb}.button.primary{border-color:var(--green);background:var(--green);color:white}
+    .button.primary:hover{background:var(--green-dark)}.button.danger{color:var(--red)}
+    .button.small{min-height:30px;padding:5px 8px;font-size:10px}.button:disabled{cursor:not-allowed;opacity:.48}
+    .notice{margin:15px 0;padding:12px 14px;border:1px solid #cfe3d5;border-radius:11px;background:#edf7f0;color:#315a45;font-size:12px;line-height:1.55}
+    .notice strong{color:#194d36}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}
+    .stat,.panel{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 7px 24px rgba(22,54,39,.045)}
+    .stat{padding:13px 16px}.stat-label{color:var(--muted);font-size:12px;font-weight:700}.stat-value{margin-top:4px;font-size:27px;font-weight:850}
+    .stat.pending .stat-value{color:var(--amber)}.stat.downloaded .stat-value{color:var(--green)}
+    .panel{margin-top:14px;overflow:hidden}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 17px 12px}
+    .panel-head h2{margin:0;font-size:17px}.panel-head p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+    .panel-body{padding:0 17px 16px}.table-wrap{overflow-x:auto;border-top:1px solid var(--line)}
+    table{width:100%;border-collapse:collapse;text-align:left}th{padding:9px 10px;background:#f8faf8;color:#637168;font-size:10px;letter-spacing:.04em;white-space:nowrap}
+    td{padding:10px;border-top:1px solid #edf1ee;vertical-align:top;font-size:11px}td.nowrap,th.nowrap{white-space:nowrap}
+    .title-cell{min-width:220px;max-width:440px;overflow-wrap:anywhere;font-weight:750;line-height:1.45}
+    .title-cell a{display:inline-block;margin-top:4px;color:var(--muted);font-size:10px;font-weight:500;text-decoration:none}
+    .badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+    .badge.pending,.badge.submitting,.badge.login_pending{background:var(--amber-bg);color:var(--amber)}
+    .badge.submitted,.badge.logged_in{background:var(--mint);color:var(--green)}
+    .badge.completed,.badge.downloaded{background:#d9efe4;color:#145d43}.badge.failed,.badge.session_expired,.badge.insufficient_points{background:var(--red-bg);color:var(--red)}
+    .badge.not_logged_in{background:#eef1ef;color:#59645d}
+    .points-low{color:var(--red);font-weight:850}.points-ok{color:var(--green);font-weight:800}
+    .muted{color:var(--muted)}.error-text{max-width:340px;color:var(--red);font-size:10px;overflow-wrap:anywhere}
+    .note-text{max-width:390px;color:var(--muted);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+    .empty{padding:30px 16px;color:var(--muted);text-align:center;font-size:12px}.empty strong{display:block;margin-bottom:4px;color:#3b4a41}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:6px;margin-bottom:11px}
+    .field label{font-size:12px;font-weight:750}.field input{width:100%;min-height:38px;padding:8px 10px;border:1px solid #ccd8d0;border-radius:8px;background:white;color:var(--ink);outline:none}
+    .field input:focus{border-color:#4e9875;box-shadow:0 0 0 3px rgba(42,137,91,.11)}
+    .settings{display:flex;align-items:center;flex-wrap:wrap;gap:11px;padding:10px 17px 14px;border-top:1px solid #edf1ee}
+    .setting{display:flex;align-items:center;gap:7px;color:#3e4c43;font-size:11px}
+    .setting input[type=number]{width:72px;min-height:30px;padding:4px 7px;border:1px solid #ccd8d0;border-radius:7px}
+    .setting input[type=checkbox]{accent-color:var(--green)}.setting-save{font-size:10px;color:var(--muted)}
+    .queue-state{margin-left:auto;color:var(--muted);font-size:11px}.logs{max-height:220px;overflow:auto;padding:0 17px 16px}
+    .log-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:9px;padding:7px 0;border-top:1px solid #edf1ee;font-size:10px}
+    .log-row.error{color:var(--red)}.log-row.warning{color:var(--amber)}.hidden{display:none!important}
+    .message{min-height:18px;margin:8px 0 0;color:var(--green);font-size:11px}.message.error{color:var(--red)}
+    pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 Consolas,monospace}
+    @media(max-width:900px){.hero{display:block}.actions{margin-top:12px}.stats{grid-template-columns:repeat(2,1fr)}.panel-head{align-items:flex-start;flex-direction:column}.queue-state{width:100%;margin-left:0}}
+    @media(max-width:600px){.shell{width:calc(100% - 20px);padding-top:18px}.form-grid{grid-template-columns:1fr;gap:0}.stats{gap:7px}.stat{padding:10px 12px}.stat-value{font-size:23px}.log-row{grid-template-columns:1fr;gap:3px}.panel-head,.panel-body,.settings{padding-left:12px;padding-right:12px}}
+    @media print{
+      @page{size:A4 landscape;margin:12mm}body{background:#fff;font-size:9pt}.shell{width:100%;padding:0}
+      .hero{display:block;margin-bottom:7px}.eyebrow,.notice,.no-print,.entry-panel,.settings,#logsPanel,#snapshotPanel{display:none!important}
+      h1{margin:0 0 4px;font-size:21pt}.subtitle{max-width:none;color:#444}
+      .stats{grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.stat{padding:7px 9px;border-radius:5px;box-shadow:none}
+      .stat-value{margin-top:1px;font-size:16pt}.panel{margin-top:8px;border:0;box-shadow:none}.panel-head{padding:5px 0}
+      .table-wrap{overflow:visible}table{font-size:8pt}th,td{padding:5px 6px}th{background:#f0f0f0!important;color:#222}
+      thead{display:table-header-group}tr{break-inside:avoid}.title-cell{min-width:0;max-width:none}a{color:#222;text-decoration:none}
+    }
+
+    /* Quiet dashboard: diagnostics stay in local storage, outside the main UI. */
+    :root{--wash:#f6f8fa;--ink:#25332d;--line:#e4e9e6}
+    .shell{width:min(1320px,calc(100% - 48px));padding-top:32px}
+    .hero{align-items:center;margin-bottom:24px}.eyebrow{font-size:10px;letter-spacing:.12em}
+    body{font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif!important}h1{font-size:30px!important;font-weight:700!important;line-height:1.3}.panel-head h2{font-size:17px!important;font-weight:650!important}.subtitle{font-size:13px}
+    .panel,.stat{box-shadow:none;border-radius:12px}.panel{margin-top:20px}
+    .panel-head{padding:20px 22px 16px}.panel-head p{font-size:12px}
+    .panel-body{padding:0 22px 20px}.stats{gap:14px;margin-bottom:22px}
+    .stat{padding:16px 20px}.stat-value{font-size:28px}
+    th{font-size:11px;padding:12px 16px;font-weight:600;background:#fafbfc}
+    td{font-size:12px;padding:16px;vertical-align:middle}.badge{font-size:11px;font-weight:600}
+    .button{font-weight:600;border-radius:8px}.button.small{font-size:11px;padding:6px 10px}
+    .title-cell{font-weight:600;line-height:1.65;max-width:400px}.muted{font-size:11px;line-height:1.7}
+    .note-text{font-size:11px}.toolbar{gap:8px}.row-actions{gap:6px}
+    .advanced-settings{border-top:1px solid var(--line);padding:12px 22px}
+    .advanced-settings>summary,.account-more>summary{cursor:pointer;color:var(--muted);font-size:12px}
+    .settings{border:0;padding:12px 0 0}.account-more{position:relative}
+    .account-more[open]>.row-actions{padding:10px;border:1px solid var(--line);background:#fff;border-radius:8px}
+    #requestForm{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0 20px}
+    #requestForm>.inline-actions,#formMessage{grid-column:1/-1}
+    #requestForm .field input,#accountName{min-height:42px}
+    #logsPanel{display:none!important}
+    @media(max-width:900px){.shell{width:calc(100% - 24px)}#requestForm{grid-template-columns:1fr}.panel-head{padding:16px}.toolbar{width:100%}td,th{padding:12px}.panel-body{padding:0 16px 16px}}
+  </style>
+</head>
+<body>
+  <main class="shell mx-auto">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">ABLESCI · LOCAL RESEARCH WORKSPACE</div>
+        <h1>论文求助与 PDF 管理</h1>
+        <p class="subtitle">管理账号、发布论文求助，预览并采纳收到的文献。</p>
+      </div>
+      <div class="actions no-print">
+        <a class="button" id="siteMessageLink" target="_blank" rel="noopener noreferrer">打开 AbleSci 消息页 ↗</a>
+        <button class="button" id="printBtn" type="button">导出统计 PDF</button>
+      </div>
+    </header>
+
+    
+
+    <section class="stats grid grid-cols-4 gap-3" aria-label="工作台统计">
+      <div class="stat"><div class="stat-label">账号</div><div class="stat-value" id="accountCount">0</div></div>
+      <div class="stat"><div class="stat-label">任务总数</div><div class="stat-value" id="taskCount">0</div></div>
+      <div class="stat pending"><div class="stat-label">待执行 / 处理中</div><div class="stat-value" id="pendingCount">0</div></div>
+      <div class="stat downloaded"><div class="stat-label">已下载 PDF</div><div class="stat-value" id="downloadCount">0</div></div>
+    </section>
+
+    <section class="panel" aria-labelledby="accountsTitle">
+      <div class="panel-head">
+        <div><h2 id="accountsTitle">账号总览</h2><p>查看登录状态、可用积分和今日签到。</p></div>
+        <div class="toolbar flex flex-wrap gap-2 no-print">
+          <input id="newAccountName" aria-label="新账号名称" placeholder="输入账号名称" maxlength="80" style="padding:8px 10px;border:1px solid #ccd8d0;border-radius:8px;width:180px"><button class="button" id="addAccountBtn" type="button">添加账号</button><span id="accountCreateMessage" role="status" style="font-size:12px;color:#176b50"></span>
+          <button class="button" id="checkAllBtn" type="button">刷新全部积分</button>
+          <button class="button" id="signinSelectedBtn" type="button">所选账号签到</button>
+          <button class="button primary" id="signinAllBtn" type="button">全部签到</button>
+          <span id="signinBatchMessage" role="status" style="font-size:12px"></span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th class="no-print"><input id="selectAllSignin" type="checkbox" aria-label="全选签到账号"></th><th>账号名称</th><th>账号状态</th><th>当前积分</th><th>最后检测</th><th>签到状态</th><th class="no-print">操作</th></tr></thead><tbody id="accountRows"></tbody></table>
+        <div class="empty" id="accountsEmpty"><strong>还没有账号</strong>添加账号后，使用“微信扫码登录”建立独立登录态。</div>
+      </div>
+      <details class="advanced-settings no-print"><summary>执行设置</summary><div class="settings">
+        <label class="setting">单次求助最低积分 <input id="minPoints" type="number" min="0" max="10000000" step="1" value="10"></label>
+        <label class="setting"><input id="submitHeadless" type="checkbox"> 提交使用无头模式</label>
+        <label class="setting">答复轮询秒数 <input id="pollSeconds" type="number" min="10" max="86400" step="10" value="60"></label>
+        <button class="button small" id="saveSettingsBtn" type="button">保存设置</button>
+        <span class="setting-save" id="settingsMessage">默认最低积分 10；提交有界面。</span>
+        <span class="queue-state" id="queueState">队列暂停</span>
+      </div></details>
+    </section>
+
+    <section class="panel entry-panel" id="requestPanel" aria-labelledby="requestTitle">
+      <div class="panel-head">
+        <div><h2 id="requestTitle">登记论文求助</h2><p id="selectedAccountText">先在账号表格中选择“登记求助”。任务固定使用所选账号。</p></div>
+        <div class="inline-actions flex flex-wrap gap-2 no-print">
+          <button class="button primary" id="startQueueBtn" type="button">启动 / 继续执行</button>
+          <button class="button" id="pauseQueueBtn" type="button">暂停队列</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <form id="requestForm">
+          <div class="field"><label for="accountName">发布账号</label><select id="accountName" required style="padding:10px;border:1px solid #ccd8d0;border-radius:8px;background:white"><option value="">请选择发布账号</option></select></div>
+          <div class="form-grid">
+            <div class="field"><label for="title">论文题目</label><input id="title" maxlength="500" placeholder="输入论文完整题目" required></div>
+            <div class="field"><label for="paperLink">论文链接 / DOI</label><input id="paperLink" maxlength="2000" placeholder="https://doi.org/... 或 10.xxxx/..." required></div>
+          </div>
+          <div class="inline-actions no-print">
+            <button class="button primary" id="addTaskBtn" type="submit">加入暂停队列</button>
+            <button class="button" id="clearFormBtn" type="button">清空</button>
+          </div>
+          <p class="message" id="formMessage" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="tasksTitle">
+      <div class="panel-head">
+        <div><h2 id="tasksTitle">任务队列与答复</h2><p>每分钟同步答复与结单状态。预览核对后采纳，任务自动标记为已完成。</p></div>
+        <div class="toolbar no-print"><button class="button" id="checkRepliesBtn" type="button">查答复 / 下 PDF</button></div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th class="nowrap">任务 ID</th><th>所属账号</th><th>论文题目 / 链接</th><th>状态</th><th>预览 / 备注</th><th class="no-print">操作</th></tr></thead><tbody id="taskRows"></tbody></table>
+        <div class="empty" id="tasksEmpty"><strong>队列为空</strong>选择一个账号，输入论文题目和链接后加入任务队列。</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="downloadsTitle">
+      <div class="panel-head">
+        <div><h2 id="downloadsTitle">PDF 下载记录</h2><p>已保存的论文，点击即可预览。</p></div>
+      </div>
+      <div class="table-wrap">
+        <table><thead><tr><th class="nowrap">任务 ID</th><th>所属账号</th><th>论文题目</th><th>文件</th><th>下载时间</th></tr></thead><tbody id="downloadRows"></tbody></table>
+        <div class="empty" id="downloadsEmpty"><strong>还没有下载记录</strong>检测到答复 PDF 后会显示在这里。</div>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="logsPanel" aria-labelledby="logsTitle">
+      <div class="panel-head">
+        <div><h2 id="logsTitle">运行日志与积分原文</h2><p>最近的运行记录和积分原文会保存在本机 state.json，便于首测核对选择器。</p></div>
+        <button class="button small no-print" id="refreshBtn" type="button">立即刷新</button>
+      </div>
+      <div class="logs" id="logsList"></div>
+    </section>
+
+    <section class="panel hidden" id="snapshotPanel" aria-labelledby="snapshotTitle">
+      <div class="panel-head">
+        <div><h2 id="snapshotTitle">选择器调试快照</h2><p id="snapshotMeta"></p></div>
+        <button class="button small no-print" id="closeSnapshotBtn" type="button">关闭</button>
+      </div>
+      <div class="panel-body"><pre id="snapshotResult"></pre></div>
+    </section>
+  </main>
+  <dialog id="deleteAccountDialog" style="max-width:420px;width:90%;padding:24px;border:1px solid #dce6df;border-radius:12px">
+    <h2 style="font-size:18px;font-weight:700;margin-bottom:12px">删除账号</h2>
+    <p id="deleteAccountText" style="margin-bottom:12px;overflow-wrap:anywhere"></p>
+    <p style="font-size:12px;color:#66736c;margin-bottom:18px">仅移除本地账号列表记录，已有任务、PDF 和浏览器登录配置保留。</p>
+    <p id="deleteAccountError" role="alert" style="color:#9b3a34;font-size:12px"></p>
+    <div class="inline-actions" style="justify-content:flex-end;margin-top:14px"><button class="button" id="cancelDeleteAccount" type="button">取消</button><button class="button danger" id="confirmDeleteAccount" type="button">确认删除</button></div>
+  </dialog>
+  <dialog id="pdfPreviewDialog" style="width:94vw;max-width:1300px;height:92vh;border:1px solid #ccd8d0;border-radius:12px;padding:14px">
+    <div class="inline-actions" style="margin-bottom:10px"><strong id="pdfPreviewTitle" style="flex:1;overflow-wrap:anywhere">PDF 预览</strong><a id="pdfPreviewExternal" class="button" target="_blank" rel="noopener noreferrer">新窗口预览</a><button id="pdfAcceptBtn" class="button primary" type="button">核对无误，采纳文件</button><a id="pdfPreviewDownload" class="button">下载 PDF</a><button id="pdfPreviewClose" class="button" type="button">关闭</button></div>
+    <p style="font-size:12px;color:#66736c">若当前浏览器不能内嵌显示 PDF，请点击“新窗口预览”或“下载 PDF”。</p>
+    <iframe id="pdfPreviewFrame" title="论文 PDF 预览" style="width:100%;height:calc(100% - 95px);border:1px solid #dce6df"></iframe>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+      var state = null;
+      var refreshTimer = null;
+      var busy = false;
+      var selectedSigninAccounts = new Set();
+      var accountLabels = {
+        not_logged_in: '未登录',
+        login_pending: '等待扫码',
+        logged_in: '已登录',
+        session_expired: '登录失效'
+      };
+      var taskLabels = {
+        pending: '待提交',
+        submitting: '处理中',
+        submitted: '已提交',
+        insufficient_points: '积分不足',
+        downloaded: '已下载',
+        completed: '已完成',
+        downloading: '下载中',
+        failed: '失败'
+      };
+
+      function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+      function safeUrl(value) {
+        var raw = String(value || '').trim();
+        if (/^10\.\d{4,9}\/\S+$/i.test(raw)) return 'https://doi.org/' + raw;
+        if (!/^https?:\/\//i.test(raw)) return '';
+        try {
+          var parsed = new URL(raw, window.location.href);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+        } catch (_) { return ''; }
+      }
+      function dateText(value) {
+        if (!value) return '—';
+        var date = new Date(value);
+        return isNaN(date.getTime()) ? String(value) : date.toLocaleString('zh-CN', { hour12: false });
+      }
+      function say(id, message, isError) {
+        var node = document.getElementById(id);
+        node.textContent = message || '';
+        node.classList.toggle('error', !!isError);
+      }
+      async function api(path, method, body) {
+        var response = await fetch('/api' + path, {
+          method: method || 'GET',
+          headers: body ? { 'Content-Type': 'application/json' } : {},
+          body: body ? JSON.stringify(body) : undefined,
+          cache: 'no-store'
+        });
+        var data;
+        try { data = await response.json(); } catch (_) { data = {}; }
+        if (!response.ok) throw new Error(data.detail || data.message || ('HTTP ' + response.status));
+        return data;
+      }
+      function badge(status, label) {
+        return '<span class="badge ' + esc(status) + '">' + esc(label || status) + '</span>';
+      }
+      function currentAccount() {
+        if (!state) return null;
+        var name = document.getElementById('accountName').value;
+        return (state.accounts || []).find(function (item) { return item.name === name; }) || null;
+      }
+      function updateFormAccount() {
+        var account = currentAccount();
+        var button = document.getElementById('addTaskBtn');
+        button.disabled = false;
+        button.textContent = state && state.queue && state.queue.paused ? '加入暂停队列' : '加入执行队列';
+        document.getElementById('selectedAccountText').textContent = account
+          ? '当前账号：' + account.name + '。任务将固定由此账号执行；积分不足时会跳过。'
+          : '在下方选择发布账号，再填写题目和链接。';
+      }
+      function renderAccounts() {
+        if (document.activeElement && document.activeElement.hasAttribute('data-rename-input')) return;
+        var accounts = state.accounts || [];
+        var picker = document.getElementById('accountName');
+        var selected = picker.value;
+        picker.innerHTML = '<option value="">请选择发布账号</option>' + accounts.map(function(a) { return '<option value="' + esc(a.name) + '">' + esc((a.nickname || a.name) + '（' + a.name + '） · 积分 ' + (a.points == null ? '未知' : a.points)) + '</option>'; }).join('');
+        if (accounts.some(function(a) { return a.name === selected; })) picker.value = selected;
+        var body = document.getElementById('accountRows');
+        document.getElementById('accountsEmpty').style.display = accounts.length ? 'none' : 'block';
+        body.innerHTML = accounts.map(function (account) {
+          var status = account.status || 'not_logged_in';
+          var points = account.points;
+          var minimum = Number((state.config || {}).MIN_POINTS || 0);
+          var low = typeof points === 'number' && points < minimum;
+          var pointHtml = typeof points === 'number'
+            ? '<span class="' + (low ? 'points-low' : 'points-ok') + '">' + points.toLocaleString('zh-CN') + '</span>'
+            : '<span class="muted">' + (account.points_checked_at ? '检测失败' : '—') + '</span>';
+          var raw = account.points_raw || '';
+          var error = account.last_error || '';
+          var rawCell = error
+            ? '<div class="error-text">' + esc(error) + '</div>'
+            : (raw ? '<div class="note-text">' + esc(raw) + '</div>' : '<span class="muted">—</span>');
+          var loginAction = status === 'login_pending'
+            ? '<button class="button small danger" data-action="cancel-login" data-name="' + esc(account.name) + '" type="button">取消登录</button>'
+            : '<button class="button small" data-action="login" data-name="' + esc(account.name) + '" type="button">微信扫码登录</button>';
+          var signinFailed = account.signin_status === 'failed';
+          var signinOk = account.signin_status === 'already_signed' || account.signin_status === 'success';
+          var signinCls = signinFailed ? 'error-text' : (signinOk ? 'points-ok' : 'note-text');
+          var signinText = (account.busy && account.signin_status === 'running')
+            ? (account.signin_message || '正在核对今日签到记录')
+            : (account.signin_message || '尚未检查');
+          return '<tr>' +
+            '<td class="no-print"><input type="checkbox" data-signin-select="' + esc(account.name) + '" aria-label="选择签到账号" ' + (selectedSigninAccounts.has(account.name) ? 'checked' : '') + '></td>' +
+            '<td><strong>' + esc(account.nickname || account.name) + '</strong>' + (account.nickname ? '<div class="muted">本地名称：' + esc(account.name) + '</div>' : '') + '</td>' +
+            '<td>' + badge(status, accountLabels[status] || status) + (account.busy && status !== 'login_pending' ? '<div class="muted">正在执行</div>' : '') + '</td>' +
+            '<td>' + pointHtml + '</td>' +
+            '<td class="nowrap">' + esc(dateText(account.points_checked_at)) + '</td>' +
+            '<td><div class="' + signinCls + '">' + esc(signinText) + '</div><div class="muted">' + esc(dateText(account.signin_checked_at)) + '</div></td>' +
+            '<td class="no-print"><div class="row-actions">' +
+              loginAction +
+              '<button class="button small" data-action="signin" data-name="' + esc(account.name) + '" type="button" ' + (account.busy ? 'disabled' : '') + '>签到</button>' +
+              '<button class="button small" data-action="points" data-name="' + esc(account.name) + '" type="button">检测积分</button>' +
+              '<button class="button small hidden" data-action="snapshot" data-name="' + esc(account.name) + '" type="button">选择器快照</button>' +
+              '<button class="button small primary" data-action="select" data-name="' + esc(account.name) + '" type="button">登记求助</button>' +
+              '<button class="button small danger" data-action="delete-account" data-name="' + esc(account.name) + '" type="button" ' + (account.busy ? 'disabled' : '') + '>删除账号</button>' +
+            '</div></td></tr>';
+        }).join('');
+        updateFormAccount();
+      }
+      function downloadLink(path) {
+        var parts = String(path || '').replace(/\\/g, '/').split('/');
+        var filename = parts[parts.length - 1];
+        if (!filename) return '';
+        return '<button class="button small" type="button" data-preview-pdf="' + esc(filename) + '">预览 PDF</button>';
+      }
+      function jobSiteStatus(task) { return (task.site_status ? '科研通：' + task.site_status : '') + (task.site_checked_at ? ' · ' + dateText(task.site_checked_at) : '') + (task.sync_error ? ' · 同步失败：' + task.sync_error : ''); }
+      function renderTasks() {
+        var tasks = state.tasks || [];
+        var body = document.getElementById('taskRows');
+        document.getElementById('tasksEmpty').style.display = tasks.length ? 'none' : 'block';
+        body.innerHTML = tasks.slice().reverse().map(function (task) {
+          var link = safeUrl(task.link);
+          var status = task.status || 'pending';
+          var canReply = status === 'submitted' && !task.pdf_path;
+          var accepted = status === 'completed' || task.site_status === '已采纳' || task.site_status === '已完结';
+          var filename = String(task.pdf_path || '').replace(/\\/g,'/').split('/').pop();
+          var canSubmit = status === 'pending';
+          var canReset = status === 'failed' || status === 'insufficient_points';
+          var note = task.note || '';
+          var path = task.pdf_path || '';
+          return '<tr><td class="nowrap"><code>#' + esc(task.id) + '</code></td>' +
+            '<td>' + esc(task.account || '—') + '</td>' +
+            '<td class="title-cell">' + esc(task.title) + (link ? '<br><a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">打开论文链接 ↗</a>' : '') + '</td>' +
+            '<td>' + badge(status, taskLabels[status] || status) + '<div class="muted">' + esc(jobSiteStatus(task)) + '</div></td>' +
+            '<td><div class="note-text">' + (path ? downloadLink(path) : (note ? esc(note) : '<span class="muted">—</span>')) + '</div></td>' +
+            '<td class="no-print"><div class="row-actions">' +
+              (path ? (accepted ? '<span class="badge downloaded">已采纳</span>' : '<button class="button small primary" type="button" data-preview-pdf="' + esc(filename) + '" data-review-accept="true">是否采纳</button>') : '') +
+              (canSubmit ? '<button class="button small primary" data-action="submit-one" data-id="' + esc(task.id) + '" type="button">单条提交测试</button>' : '') +
+              (canReply ? '<button class="button small" data-action="reply" data-id="' + esc(task.id) + '" type="button">查答复 / 下 PDF</button>' : '') +
+              (canReset ? '<button class="button small" data-action="reset" data-id="' + esc(task.id) + '" type="button">重新入队</button>' : '') +
+            '</div></td></tr>';
+        }).join('');
+        document.getElementById('accountCount').textContent = (state.accounts || []).length;
+        document.getElementById('taskCount').textContent = tasks.length;
+        document.getElementById('pendingCount').textContent = tasks.filter(function (item) {
+          return item.status === 'pending' || item.status === 'submitting';
+        }).length;
+        document.getElementById('downloadCount').textContent = (state.downloads || []).length || tasks.filter(function (item) {
+          return item.status === 'downloaded' || item.status === 'completed';
+        }).length;
+      }
+      function renderDownloads() {
+        var records = (state.downloads || []).slice().reverse();
+        var body = document.getElementById('downloadRows');
+        document.getElementById('downloadsEmpty').style.display = records.length ? 'none' : 'block';
+        body.innerHTML = records.map(function (record) {
+          var filename = record.filename || String(record.path || '').replace(/\\/g, '/').split('/').pop();
+          var taskId = record.task_id == null ? '—' : '#' + record.task_id;
+          return '<tr><td class="nowrap">' + esc(taskId) + '</td>' +
+            '<td>' + esc(record.account || '—') + '</td>' +
+            '<td class="title-cell">' + esc(record.title || '—') + '</td>' +
+            '<td><button class="button small" type="button" data-preview-pdf="' + esc(filename) + '">预览 PDF</button> </td>' +
+            '<td class="nowrap">' + esc(dateText(record.downloaded_at)) + '</td></tr>';
+        }).join('');
+      }
+      function renderLogs() {
+        var logs = (state.log || []).slice().reverse();
+        var node = document.getElementById('logsList');
+        if (!logs.length) {
+          node.innerHTML = '<div class="empty"><strong>暂无运行日志</strong>积分原文、选择器错误和队列活动会显示在这里。</div>';
+          return;
+        }
+        node.innerHTML = logs.map(function (entry) {
+          var line = String(entry);
+          var kind = line.indexOf('失败') >= 0 || line.indexOf('异常') >= 0 ? 'error' : (line.indexOf('不足') >= 0 || line.indexOf('未找到') >= 0 ? 'warning' : '');
+          var splitAt = line.indexOf(']') + 1;
+          return '<div class="log-row ' + kind + '"><span class="muted">' + esc(line.slice(0, splitAt)) + '</span><span>' + esc(line.slice(splitAt).trim()) + '</span></div>';
+        }).join('');
+      }
+      function renderSettings() {
+        var config = state.config || {};
+        if (document.activeElement !== document.getElementById('minPoints')) {
+          document.getElementById('minPoints').value = config.MIN_POINTS == null ? 10 : config.MIN_POINTS;
+        }
+        if (document.activeElement !== document.getElementById('submitHeadless')) {
+          document.getElementById('submitHeadless').checked = !!config.SUBMIT_HEADLESS;
+        }
+        if (document.activeElement !== document.getElementById('pollSeconds')) {
+          document.getElementById('pollSeconds').value = config.POLL_INTERVAL_SEC == null ? 60 : config.POLL_INTERVAL_SEC;
+        }
+        var paused = !state.queue || state.queue.paused !== false;
+        document.getElementById('queueState').textContent = paused
+          ? ((state.queue && state.queue.running) ? '当前任务结束后暂停' : '队列暂停')
+          : ((state.queue && state.queue.running) ? '队列执行中' : '队列运行中，等待任务');
+        document.getElementById('queueState').style.color = paused ? 'var(--amber)' : 'var(--green)';
+        document.getElementById('startQueueBtn').disabled = !paused;
+        document.getElementById('pauseQueueBtn').disabled = paused;
+        document.getElementById('checkAllBtn').disabled = !!state.batch_check_running;
+        var batch = state.signin_batch || {};
+        document.getElementById('signinAllBtn').disabled = !!batch.running;
+        document.getElementById('signinSelectedBtn').disabled = !!batch.running;
+        var batchNode = document.getElementById('signinBatchMessage');
+        if (batch.accounts && batch.accounts.length) {
+          var results = batch.results || [];
+          var failedCount = results.filter(function (r) { return r.status === 'failed'; }).length;
+          var skippedCount = results.filter(function (r) { return r.status === 'skipped'; }).length;
+          var text = (batch.running ? '正在签到 ' : '签到检查完成 ') + results.length + '/' + batch.accounts.length;
+          if (!batch.running && (failedCount || skippedCount)) {
+            text += '（失败 ' + failedCount + '，跳过 ' + skippedCount + '）';
+          }
+          batchNode.textContent = text;
+          batchNode.style.color = !batch.running && failedCount ? 'var(--red)' : '';
+        } else {
+          batchNode.textContent = '';
+        }
+      }
+      function render() {
+        if (!state) return;
+        var messageUrl = state.selectors && state.selectors.urls && state.selectors.urls.login_check;
+        var messageLink = document.getElementById('siteMessageLink');
+        if (messageUrl && /^https?:\/\//i.test(messageUrl)) messageLink.href = messageUrl;
+        else messageLink.removeAttribute('href');
+        renderAccounts();
+        renderTasks();
+        renderDownloads();
+        renderLogs();
+        renderSettings();
+      }
+      async function refresh(showError) {
+        try {
+          state = await api('/state');
+          render();
+        } catch (error) {
+          if (showError) window.alert('读取本地服务失败：' + error.message + '\n请确认 FastAPI 服务已启动。');
+        }
+      }
+      async function runAction(button, action) {
+        if (busy) { say('formMessage', '上一项操作正在处理，请稍候再试。', true); return; }
+        busy = true;
+        if (button) button.disabled = true;
+        try {
+          await action();
+          await refresh(false);
+        } catch (error) {
+          say('formMessage', error.message || String(error), true);
+          document.getElementById('accountCreateMessage').textContent = error.message || String(error);
+        } finally {
+          busy = false;
+          if (button) button.disabled = false;
+        }
+      }
+      async function submitAccountAction(button, name) {
+        var encoded = encodeURIComponent(name);
+        if (button.dataset.action === 'delete-account') {
+          pendingDeleteAccount = name;
+          document.getElementById('deleteAccountText').textContent = '从列表移除账号“' + name + '”？';
+          document.getElementById('deleteAccountError').textContent = '';
+          document.getElementById('deleteAccountDialog').showModal();
+        } else if (button.dataset.action === 'signin') {
+          say('formMessage', '正在为 ' + name + ' 签到并刷新积分…');
+          var signed = await api('/accounts/' + encoded + '/signin', 'POST');
+          say('formMessage', signed.message, signed.status === 'failed');
+        } else if (button.dataset.action === 'rename') {
+          var input = button.closest('tr').querySelector('[data-rename-input]');
+          var newName = input.value.trim();
+          if (!newName) throw new Error('请在该账号旁输入新名称');
+          var renamed = await api('/accounts/' + encoded + '/name', 'PUT', {name:newName});
+          if (document.getElementById('accountName').value === name) document.getElementById('accountName').value = renamed.account.name;
+          say('formMessage', '名称已更新，原登录态已保留');
+        } else if (button.dataset.action === 'login') {
+          var loginResult = await api('/accounts/' + encoded + '/login', 'POST');
+          say('formMessage', loginResult.message || '登录窗口已打开，请扫码。');
+        } else if (button.dataset.action === 'cancel-login') {
+          await api('/accounts/' + encoded + '/cancel-login', 'POST');
+          say('formMessage', '已请求取消登录。');
+        } else if (button.dataset.action === 'points') {
+          var result = await api('/accounts/' + encoded + '/check-points', 'POST');
+          say('formMessage', result.message || '积分检测已启动，结果显示在账号表格和日志中。');
+        } else if (button.dataset.action === 'snapshot') {
+          var snap = await api('/accounts/' + encoded + '/snapshot', 'POST');
+          document.getElementById('snapshotPanel').classList.remove('hidden');
+          document.getElementById('snapshotMeta').textContent = name + ' · ' + snap.url + ' · 已保存页面 HTML 和截图';
+          document.getElementById('snapshotResult').textContent = JSON.stringify(snap, null, 2);
+          document.getElementById('snapshotPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (button.dataset.action === 'select') {
+          document.getElementById('accountName').value = name;
+          updateFormAccount();
+          document.getElementById('requestPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          document.getElementById('title').focus({ preventScroll: true });
+        }
+      }
+
+      document.getElementById('addAccountBtn').addEventListener('click', function (event) {
+        var name = document.getElementById('newAccountName').value.trim();
+        if (!name) { document.getElementById('accountCreateMessage').textContent = '请先输入账号名称'; document.getElementById('newAccountName').focus(); return; }
+        runAction(event.currentTarget, async function () {
+          var created = await api('/accounts', 'POST', { name: name });
+          document.getElementById('accountName').value = created.account.name;
+          document.getElementById('newAccountName').value = '';
+          document.getElementById('accountCreateMessage').textContent = '已添加：' + created.account.name + '，正在打开扫码窗口…';
+          await api('/accounts/' + encodeURIComponent(created.account.name) + '/login', 'POST');
+          say('formMessage', '账号已添加，扫码登录窗口正在打开。请在独立 Chromium 窗口中完成微信扫码。');
+          document.getElementById('accountCreateMessage').textContent = '请在打开的 Chromium 窗口中扫码登录';
+        });
+      });
+      document.getElementById('checkAllBtn').addEventListener('click', function (event) {
+        runAction(event.currentTarget, async function () {
+          var result = await api('/accounts/check-all', 'POST');
+          say('formMessage', result.message || '批量积分检测已开始，结果会自动刷新。');
+        });
+      });
+      document.getElementById('accountRows').addEventListener('change', function(event) {
+        var checkbox = event.target.closest('[data-signin-select]');
+        if (!checkbox) return;
+        if (checkbox.checked) selectedSigninAccounts.add(checkbox.dataset.signinSelect);
+        else selectedSigninAccounts.delete(checkbox.dataset.signinSelect);
+      });
+      document.getElementById('selectAllSignin').addEventListener('change', function(event) {
+        selectedSigninAccounts.clear();
+        if (event.target.checked) (state.accounts || []).forEach(function(a) {selectedSigninAccounts.add(a.name);});
+        renderAccounts();
+      });
+      async function startSigninBatch(all) {
+        try {
+          var names = all ? null : Array.from(selectedSigninAccounts);
+          if (!all && !names.length) throw new Error('请勾选需要签到的账号');
+          var result = await api('/signin/batch', 'POST', {accounts:names});
+          document.getElementById('signinBatchMessage').textContent = result.message;
+          await refresh(false);
+        } catch(error) { document.getElementById('signinBatchMessage').textContent = error.message; }
+      }
+      document.getElementById('signinAllBtn').addEventListener('click', function() {startSigninBatch(true);});
+      document.getElementById('signinSelectedBtn').addEventListener('click', function() {startSigninBatch(false);});
+      var pendingDeleteAccount = null;
+      document.getElementById('cancelDeleteAccount').addEventListener('click',function(){document.getElementById('deleteAccountDialog').close();});
+      document.getElementById('confirmDeleteAccount').addEventListener('click',async function(event){
+        if (!pendingDeleteAccount) return;
+        var name = pendingDeleteAccount;
+        var button = event.currentTarget;button.disabled = true;
+        try {
+          await api('/accounts/' + encodeURIComponent(name),'DELETE');
+          selectedSigninAccounts.delete(name);
+          if (document.getElementById('accountName').value === name) document.getElementById('accountName').value = '';
+          document.getElementById('deleteAccountDialog').close();
+          document.getElementById('accountCreateMessage').textContent = '已移除账号：' + name;
+          pendingDeleteAccount = null;
+          await refresh(false);
+        } catch(error) {document.getElementById('deleteAccountError').textContent = error.message;}
+        finally {button.disabled = false;}
+      });
+      document.getElementById('accountRows').addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        runAction(button, function () { return submitAccountAction(button, button.dataset.name); });
+      });
+      document.getElementById('accountName').addEventListener('change', updateFormAccount);
+      document.getElementById('requestForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var account = document.getElementById('accountName').value;
+        var title = document.getElementById('title').value.trim();
+        var link = safeUrl(document.getElementById('paperLink').value.trim());
+        if (!account) { say('formMessage', '请先选择账号。', true); return; }
+        if (!title || !link) { say('formMessage', '请填写论文题目和有效的 HTTP(S) 链接或 DOI。', true); return; }
+        runAction(document.getElementById('addTaskBtn'), async function () {
+          var result = await api('/tasks', 'POST', { account: account, title: title, link: link });
+          document.getElementById('title').value = '';
+          document.getElementById('paperLink').value = '';
+          say('formMessage', '任务 #' + result.task.id + ' 已登记，发布账号：' + account + '。' + (state.queue.paused ? '队列暂停，可点击任务行的“单条提交测试”。' : '队列运行中，将自动检测积分后提交。'));
+          document.getElementById('formMessage').scrollIntoView({block:'nearest'});
+        });
+      });
+      document.getElementById('clearFormBtn').addEventListener('click', function () {
+        document.getElementById('title').value = '';
+        document.getElementById('paperLink').value = '';
+        say('formMessage', '');
+      });
+      document.getElementById('startQueueBtn').addEventListener('click', function (event) {
+        runAction(event.currentTarget, async function () {
+          await api('/queue/start', 'POST');
+          say('formMessage', '队列已启动。');
+        });
+      });
+      document.getElementById('pauseQueueBtn').addEventListener('click', function (event) {
+        runAction(event.currentTarget, async function () {
+          await api('/queue/pause', 'POST');
+          say('formMessage', '已暂停队列；当前任务结束后停止取下一条。');
+        });
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', function (event) {
+        runAction(event.currentTarget, async function () {
+          var min = Number(document.getElementById('minPoints').value);
+          var poll = Number(document.getElementById('pollSeconds').value);
+          if (!Number.isInteger(min) || min < 0 || min > 10000000) throw new Error('最低积分须为 0 到 10000000 的整数。');
+          if (!Number.isInteger(poll) || poll < 10 || poll > 86400) throw new Error('答复轮询秒数须为 10 到 86400。');
+          await api('/config', 'POST', {
+            MIN_POINTS: min,
+            SUBMIT_HEADLESS: document.getElementById('submitHeadless').checked,
+            POLL_INTERVAL_SEC: poll
+          });
+          document.getElementById('settingsMessage').textContent = '设置已保存到 state.json';
+        });
+      });
+      document.getElementById('taskRows').addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-action]');
+        if (!button) return;
+        runAction(button, async function () {
+          var id = encodeURIComponent(button.dataset.id);
+          if (button.dataset.action === 'submit-one') {
+            await api('/tasks/' + id + '/submit', 'POST');
+            say('formMessage', '已启动单条提交测试；页面会自动刷新任务状态。');
+          } else if (button.dataset.action === 'reply') {
+            var result = await api('/tasks/' + id + '/check-reply', 'POST');
+            var task = result.task || {};
+            say('formMessage', task.pdf_path ? 'PDF 已下载：' + task.pdf_path : (task.note || '已完成答复检查。'));
+          } else if (button.dataset.action === 'reset') {
+            if (!window.confirm('只有在确认网站未成功登记（或积分已补足）后，才重新入队。继续吗？')) return;
+            await api('/tasks/' + id + '/reset', 'POST');
+            say('formMessage', '任务已重新入队。');
+          }
+        });
+      });
+      document.getElementById('checkRepliesBtn').addEventListener('click', function (event) {
+        runAction(event.currentTarget, async function () {
+          var submitted = (state && state.tasks || []).filter(function (item) { return item.status === 'submitted'; });
+          for (var i = 0; i < submitted.length; i++) {
+            await api('/tasks/' + encodeURIComponent(submitted[i].id) + '/check-reply', 'POST');
+          }
+          say('formMessage', '答复检查完成，共检查 ' + submitted.length + ' 条已提交任务。');
+        });
+      });
+      var previewReturnFocus = null;
+      var previewTaskId = null;
+      document.addEventListener('click', async function(event) {
+        var button = event.target.closest('[data-preview-pdf]');
+        if (!button) return;
+        var filename = button.dataset.previewPdf;
+        var url = '/preview/' + encodeURIComponent(filename);
+        var previewTask = (state.tasks || []).find(function(t){return String(t.pdf_path || '').replace(/\\/g,'/').split('/').pop() === filename;});
+        previewTaskId = previewTask ? previewTask.id : null;
+        var accepted = previewTask && (previewTask.status === 'completed' || previewTask.site_status === '已采纳' || previewTask.site_status === '已完结');
+        document.getElementById('pdfAcceptBtn').disabled = !previewTask || accepted;
+        document.getElementById('pdfAcceptBtn').textContent = accepted ? '已采纳' : '核对无误，采纳文件';
+        try {
+          var response = await fetch(url, {headers:{Range:'bytes=0-4'},cache:'no-store'});
+          if (!response.ok) throw new Error('PDF 尚未下载或文件不存在，请先点击“查答复 / 下 PDF”。');
+          previewReturnFocus = button;
+          document.getElementById('pdfPreviewTitle').textContent = filename;
+          document.getElementById('pdfPreviewExternal').href = url;
+          document.getElementById('pdfPreviewDownload').href = '/downloads/' + encodeURIComponent(filename);
+          document.getElementById('pdfPreviewFrame').src = url;
+          document.getElementById('pdfPreviewDialog').showModal();
+        } catch(error) { say('formMessage',error.message,true); }
+      });
+      document.getElementById('pdfAcceptBtn').addEventListener('click', async function(event){
+        if (!previewTaskId) return;
+        if (!window.confirm('已核对 PDF 的题目、DOI 和页码正确？采纳后科研通将完结本次求助。')) return;
+        var button = event.currentTarget;button.disabled = true;
+        try {
+          await api('/tasks/' + previewTaskId + '/accept','POST');
+          document.getElementById('pdfPreviewDialog').close();
+          say('formMessage','文件已采纳，科研通求助已完结');await refresh(false);
+        } catch(error) {button.disabled=false;say('formMessage',error.message,true);document.getElementById('pdfPreviewTitle').textContent=error.message;}
+      });
+      document.getElementById('pdfPreviewClose').addEventListener('click',function(){document.getElementById('pdfPreviewDialog').close();});
+      document.getElementById('pdfPreviewDialog').addEventListener('close',function(){
+        document.getElementById('pdfPreviewFrame').removeAttribute('src');
+        if (previewReturnFocus && previewReturnFocus.isConnected) previewReturnFocus.focus();
+      });
+      document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+      document.getElementById('refreshBtn').addEventListener('click', function () { refresh(true); });
+      document.getElementById('closeSnapshotBtn').addEventListener('click', function () {
+        document.getElementById('snapshotPanel').classList.add('hidden');
+      });
+      refresh(true);
+      refreshTimer = window.setInterval(function () { refresh(false); }, 3000);
+      window.addEventListener('beforeunload', function () {
+        if (refreshTimer) window.clearInterval(refreshTimer);
+      });
+    }());
+  </script>
+</body>
+</html>
+
