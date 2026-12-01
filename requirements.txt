@@ -1,0 +1,5 @@
+# 科研通 AbleSci 多账号管理系统依赖
+fastapi>=0.110
+uvicorn[standard]>=0.29
+playwright>=1.44
+tzdata>=2024.1; platform_system == "Windows"
