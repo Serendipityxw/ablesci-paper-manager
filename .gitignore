@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+state*.json
+profiles/
+downloads/
+debug/
+video-intro/
+*.log
+*.pdf
+*.webm
+*.mp4
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
